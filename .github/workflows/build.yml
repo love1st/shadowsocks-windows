@@ -1,0 +1,51 @@
+name: Build Shadowsocks-Windows
+
+on:
+  push:
+    branches: [ v4, main, master ]
+  pull_request:
+    branches: [ v4, main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore NuGet packages
+        run: nuget restore shadowsocks-windows.sln
+
+      - name: Build solution (Release | x86)
+        run: msbuild shadowsocks-windows.sln /p:Configuration=Release /p:Platform=x86 /m
+
+      - name: Run unit tests
+        run: |
+          $vstest = "${env:ProgramFiles}\Microsoft Visual Studio\2022\Enterprise\Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe"
+          & $vstest test\bin\x86\Release\Shadowsocks.Test.dll /Platform:x86
+
+      - name: Package release artifact
+        shell: pwsh
+        run: |
+          $outDir = "shadowsocks-csharp\bin\x86\Release"
+          $stageDir = "dist"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          Copy-Item "$outDir\Shadowsocks.exe" -Destination $stageDir
+          Get-ChildItem -Path $outDir -Directory | Copy-Item -Destination $stageDir -Recurse -Force
+          Compress-Archive -Path "$stageDir\*" -DestinationPath "Shadowsocks-win-x86.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shadowsocks-win-x86
+          path: |
+            Shadowsocks-win-x86.zip
+            shadowsocks-csharp/bin/x86/Release/Shadowsocks.exe
