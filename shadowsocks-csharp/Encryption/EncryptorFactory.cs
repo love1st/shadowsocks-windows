@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using Shadowsocks.Encryption.AEAD;
+using Shadowsocks.Encryption.AEAD2022;
 using Shadowsocks.Encryption.Stream;
 
 namespace Shadowsocks.Encryption
@@ -18,6 +19,7 @@ namespace Shadowsocks.Encryption
             var AEADMbedTLSEncryptorSupportedCiphers = AEADMbedTLSEncryptor.SupportedCiphers();
             var AEADSodiumEncryptorSupportedCiphers = AEADSodiumEncryptor.SupportedCiphers();
             var PlainEncryptorSupportedCiphers = PlainEncryptor.SupportedCiphers();
+            var AEAD2022EncryptorSupportedCiphers = AEAD2022Encryptor.SupportedCiphers();
 
             if (Sodium.AES256GCMAvailable)
             {
@@ -27,6 +29,12 @@ namespace Shadowsocks.Encryption
             else
             {
                 AEADSodiumEncryptorSupportedCiphers.Remove("aes-256-gcm");
+            }
+
+            foreach (string method in AEAD2022EncryptorSupportedCiphers)
+            {
+                if (!_registeredEncryptors.ContainsKey(method))
+                    _registeredEncryptors.Add(method, typeof(AEAD2022Encryptor));
             }
 
             foreach (string method in AEADOpenSSLEncryptor.SupportedCiphers())

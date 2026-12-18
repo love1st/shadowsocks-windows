@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -186,7 +186,8 @@ namespace Shadowsocks.Controller
         public const uint MaxChunkSize = AEADEncryptor.CHUNK_LEN_MASK + AEADEncryptor.CHUNK_LEN_BYTES + 16 * 2;
 
         // In general, the ciphertext length, we should take overhead into account
-        public const int BufferSize = RecvSize + (int)MaxChunkSize + 32 /* max salt len */;
+        // SIP022 allows payload chunks up to 65535 bytes plus overhead
+        public const int BufferSize = RecvSize + 65535 + ChunkOverheadSize + 32 /* max salt len */;
 
         public DateTime lastActivity;
 

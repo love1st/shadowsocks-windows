@@ -212,18 +212,25 @@ namespace Shadowsocks.Model
                     server_port = parsedUrl.Port,
                 };
 
-                // parse base64 UserInfo
+                // parse UserInfo (base64 or SIP022 plaintext method:password)
                 string rawUserInfo = parsedUrl.GetComponents(UriComponents.UserInfo, UriFormat.Unescaped);
-                string base64 = rawUserInfo.Replace('-', '+').Replace('_', '/');    // Web-safe base64 to normal base64
                 string userInfo = "";
-                try
+                if (rawUserInfo.Contains(":"))
                 {
-                    userInfo = Encoding.UTF8.GetString(Convert.FromBase64String(
-                    base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=')));
+                    userInfo = rawUserInfo;
                 }
-                catch (FormatException)
+                else
                 {
-                    return null;
+                    string base64 = rawUserInfo.Replace('-', '+').Replace('_', '/');    // Web-safe base64 to normal base64
+                    try
+                    {
+                        userInfo = Encoding.UTF8.GetString(Convert.FromBase64String(
+                        base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=')));
+                    }
+                    catch (FormatException)
+                    {
+                        return null;
+                    }
                 }
                 string[] userInfoParts = userInfo.Split(new char[] { ':' }, 2);
                 if (userInfoParts.Length != 2)
