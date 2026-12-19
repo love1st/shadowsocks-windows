@@ -178,6 +178,10 @@ namespace Shadowsocks.Model
                         logger.LogUsefulException(e);
                 }
             }
+            if (EmbeddedConfig.HasEmbeddedConfig)
+            {
+                return EmbeddedConfig.CreateConfiguration();
+            }
             config = new Configuration();
             return config;
         }

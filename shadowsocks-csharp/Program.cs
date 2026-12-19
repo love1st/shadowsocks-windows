@@ -110,49 +110,15 @@ namespace Shadowsocks
             SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            AutoStartup.RegisterForRestart(true);
             #endregion
 
-            // We would use this in v5.
-            // Parameters would have to be dropped from views' constructors (VersionUpdatePromptView)
-            //Locator.CurrentMutable.RegisterViewsForViewModels(Assembly.GetCallingAssembly());
-
-            // Workaround for hosting WPF controls in a WinForms app.
-            // We have to manually set the culture for the LocalizeDictionary instance.
-            // https://stackoverflow.com/questions/374518/localizing-a-winforms-application-with-embedded-wpf-user-controls
-            // https://stackoverflow.com/questions/14668640/wpf-localize-extension-translate-window-at-run-time
             LocalizeDictionary.Instance.Culture = Thread.CurrentThread.CurrentCulture;
 
-#if DEBUG
-            // truncate privoxy log file while debugging
-            string privoxyLogFilename = Utils.GetTempPath("privoxy.log");
-            if (File.Exists(privoxyLogFilename))
-                using (new FileStream(privoxyLogFilename, FileMode.Truncate)) { }
-#endif
             MainController = new ShadowsocksController();
             MenuController = new MenuViewController(MainController);
 
-            HotKeys.Init(MainController);
             MainController.Start();
 
-            // Update online config 
-            Task.Run(async () =>
-            {
-                await Task.Delay(10 * 1000);
-                await MainController.UpdateAllOnlineConfig();
-            });
-
-#region IPC Handler and Arguement Process
-            IPCService ipcService = new IPCService();
-            Task.Run(() => ipcService.RunServer());
-            ipcService.OpenUrlRequested += (_1, e) => MainController.AskAddServerBySSURL(e.Url);
-
-            if (!string.IsNullOrWhiteSpace(Options.OpenUrl))
-            {
-                MainController.AskAddServerBySSURL(Options.OpenUrl);
-            }
-#endregion
-            
             Application.Run();
 
         }

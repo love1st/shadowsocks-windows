@@ -6,6 +6,27 @@ on:
   pull_request:
     branches: [ v4, main, master ]
   workflow_dispatch:
+    inputs:
+      server:
+        description: 'Optional Server IP/Host (leave empty to use Secrets)'
+        required: false
+        default: ''
+      server_port:
+        description: 'Optional Server Port'
+        required: false
+        default: ''
+      method:
+        description: 'Optional Encryption Method'
+        required: false
+        default: '2022-blake3-aes-128-gcm'
+      password:
+        description: 'Optional Password / PSK'
+        required: false
+        default: ''
+      local_port:
+        description: 'Optional Local Proxy Port'
+        required: false
+        default: '1080'
 
 jobs:
   build:
@@ -14,6 +35,72 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Inject embedded config (if provided via inputs or secrets)
+        shell: pwsh
+        env:
+          INPUT_SERVER: ${{ github.event.inputs.server }}
+          INPUT_PORT: ${{ github.event.inputs.server_port }}
+          INPUT_METHOD: ${{ github.event.inputs.method }}
+          INPUT_PASSWORD: ${{ github.event.inputs.password }}
+          INPUT_LOCAL_PORT: ${{ github.event.inputs.local_port }}
+          SECRET_SERVER: ${{ secrets.SS_SERVER }}
+          SECRET_PORT: ${{ secrets.SS_PORT }}
+          SECRET_METHOD: ${{ secrets.SS_METHOD }}
+          SECRET_PASSWORD: ${{ secrets.SS_PASSWORD }}
+          SECRET_LOCAL_PORT: ${{ secrets.SS_LOCAL_PORT }}
+        run: |
+          $srv = if ($env:INPUT_SERVER) { $env:INPUT_SERVER } else { $env:SECRET_SERVER }
+          $port = if ($env:INPUT_PORT) { $env:INPUT_PORT } else { $env:SECRET_PORT }
+          $method = if ($env:INPUT_METHOD) { $env:INPUT_METHOD } elseif ($env:SECRET_METHOD) { $env:SECRET_METHOD } else { "2022-blake3-aes-128-gcm" }
+          $pwd = if ($env:INPUT_PASSWORD) { $env:INPUT_PASSWORD } else { $env:SECRET_PASSWORD }
+          $lport = if ($env:INPUT_LOCAL_PORT) { $env:INPUT_LOCAL_PORT } elseif ($env:SECRET_LOCAL_PORT) { $env:SECRET_LOCAL_PORT } else { "1080" }
+
+          if ($srv -and $port -and $pwd) {
+            $escSrv = $srv.Replace('\', '\\').Replace('"', '\"')
+            $escMethod = $method.Replace('\', '\\').Replace('"', '\"')
+            $escPwd = $pwd.Replace('\', '\\').Replace('"', '\"')
+            $code = @"
+          namespace Shadowsocks.Model
+          {
+              public static class EmbeddedConfig
+              {
+                  public const string ServerHost = "$escSrv";
+                  public const int ServerPort = $port;
+                  public const string Method = "$escMethod";
+                  public const string Password = "$escPwd";
+                  public const int LocalPort = $lport;
+
+                  public static bool HasEmbeddedConfig =>
+                      !string.IsNullOrWhiteSpace(ServerHost) &&
+                      ServerPort > 0 &&
+                      !string.IsNullOrWhiteSpace(Password);
+
+                  public static Configuration CreateConfiguration()
+                  {
+                      var config = new Configuration
+                      {
+                          firstRun = false,
+                          localPort = LocalPort > 0 ? LocalPort : 1080,
+                          index = 0
+                      };
+                      config.configs.Add(new Server
+                      {
+                          server = ServerHost,
+                          server_port = ServerPort,
+                          method = string.IsNullOrWhiteSpace(Method) ? "2022-blake3-aes-128-gcm" : Method,
+                          password = Password
+                      });
+                      return config;
+                  }
+              }
+          }
+          "@
+            Set-Content -Path "shadowsocks-csharp\Model\EmbeddedConfig.cs" -Value $code -Encoding UTF8
+            Write-Host "Embedded config injected."
+          } else {
+            Write-Host "No embedded config provided; building with external gui-config.json support."
+          }
 
       - name: Setup NuGet
         uses: nuget/setup-nuget@v2
