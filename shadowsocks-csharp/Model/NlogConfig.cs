@@ -34,11 +34,7 @@ namespace Shadowsocks.Model
         /// </summary>
         public static NLogConfig LoadXML()
         {
-            NLogConfig config = new NLogConfig();
-            config.doc.Load(NLOG_CONFIG_FILE_NAME);
-            config.logLevelElement = (XmlElement)SelectSingleNode(config.doc, "//nlog:logger[@name='*']");
-            config.logFileNameElement = (XmlElement)SelectSingleNode(config.doc, "//nlog:target[@name='file']");
-            return config;
+            return new NLogConfig();
         }
 
         /// <summary>
