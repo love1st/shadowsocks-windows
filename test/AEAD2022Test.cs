@@ -123,5 +123,50 @@ namespace Shadowsocks.Test
                 System.IO.Directory.Delete(tempDir, true);
             }
         }
+
+        [TestMethod]
+        public void TestOverlayConfigPassphraseProtection()
+        {
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ss_overlay_pw_test_" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tempDir);
+            try
+            {
+                string templateExe = System.IO.Path.Combine(tempDir, "template.exe");
+                string jsonPath = System.IO.Path.Combine(tempDir, "gui-config.json");
+                string outputExe = System.IO.Path.Combine(tempDir, "packed_pw.exe");
+
+                System.IO.File.WriteAllBytes(templateExe, new byte[] { 0x4D, 0x5A, 0x90, 0x00, 0x01, 0x02, 0x03, 0x04 });
+                System.IO.File.WriteAllText(jsonPath, @"{
+                  ""configs"": [
+                    {
+                      ""server"": ""9.8.7.6"",
+                      ""server_port"": 9443,
+                      ""password"": ""SltovJBRjzfjux/H+sIZdA=="",
+                      ""method"": ""2022-blake3-aes-128-gcm""
+                    }
+                  ],
+                  ""localPort"": 1088
+                }", Encoding.UTF8);
+
+                OverlayConfig.GenerateConfiguredExe(templateExe, jsonPath, outputExe, "my-secret-pass");
+                Assert.IsTrue(OverlayConfig.HasEmbeddedOverlay(outputExe));
+                Assert.IsTrue(OverlayConfig.HasPassphraseProtectedOverlay(outputExe));
+
+                // Without passphrase or wrong passphrase must fail
+                Assert.IsFalse(OverlayConfig.TryLoadFromExe(outputExe, out _));
+                Assert.IsFalse(OverlayConfig.TryLoadFromExe(outputExe, "wrong-pass", out _));
+
+                // Correct passphrase must succeed
+                Assert.IsTrue(OverlayConfig.TryLoadFromExe(outputExe, "my-secret-pass", out Configuration loaded));
+                Assert.IsNotNull(loaded);
+                Assert.AreEqual(1088, loaded.localPort);
+                Assert.AreEqual("9.8.7.6", loaded.configs[0].server);
+                Assert.AreEqual(9443, loaded.configs[0].server_port);
+            }
+            finally
+            {
+                System.IO.Directory.Delete(tempDir, true);
+            }
+        }
     }
 }

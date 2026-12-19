@@ -100,17 +100,42 @@ namespace Shadowsocks
             }
             #endregion
 
-            #region Self-Packing Generator
+            #region Self-Packing Generator & Passphrase Unlock
             string localConfigPath = Path.Combine(WorkingDirectory, "gui-config.json");
-            if (!Model.OverlayConfig.HasEmbeddedOverlay(ExecutablePath) && File.Exists(localConfigPath))
+            if (Model.OverlayConfig.HasPassphraseProtectedOverlay(ExecutablePath))
+            {
+                while (true)
+                {
+                    if (!ShowPassphraseDialog("Shadowsocks 解锁", "请输入启动口令以解锁配置：", false, out string unlockPass))
+                    {
+                        return;
+                    }
+                    if (Model.OverlayConfig.TryLoadFromExe(ExecutablePath, unlockPass, out Model.Configuration unlocked))
+                    {
+                        Model.OverlayConfig.UnlockedConfig = unlocked;
+                        break;
+                    }
+                    MessageBox.Show("启动口令错误，请重试。", "Shadowsocks", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            else if (!Model.OverlayConfig.HasEmbeddedOverlay(ExecutablePath) && File.Exists(localConfigPath))
             {
                 bool packFlag = Array.Exists(args, a => a == "--pack" || a == "-p");
                 string outputExePath = Path.Combine(WorkingDirectory, "Shadowsocks_packed.exe");
                 if (packFlag)
                 {
+                    string cliPass = null;
+                    for (int i = 0; i < args.Length - 1; i++)
+                    {
+                        if (args[i] == "--pass" || args[i] == "-k")
+                        {
+                            cliPass = args[i + 1];
+                            break;
+                        }
+                    }
                     try
                     {
-                        Model.OverlayConfig.GenerateConfiguredExe(ExecutablePath, localConfigPath, outputExePath);
+                        Model.OverlayConfig.GenerateConfiguredExe(ExecutablePath, localConfigPath, outputExePath, cliPass);
                         MessageBox.Show($"生成成功：{outputExePath}", "Shadowsocks 生成器", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     catch (Exception ex)
@@ -128,11 +153,18 @@ namespace Shadowsocks
 
                 if (choice == DialogResult.Yes)
                 {
+                    if (!ShowPassphraseDialog("设置启动口令（可选）", "请输入启动口令（留空则免口令直接启动）：", true, out string packPass))
+                    {
+                        return;
+                    }
                     try
                     {
-                        Model.OverlayConfig.GenerateConfiguredExe(ExecutablePath, localConfigPath, outputExePath);
+                        Model.OverlayConfig.GenerateConfiguredExe(ExecutablePath, localConfigPath, outputExePath, packPass);
+                        string modeTip = string.IsNullOrEmpty(packPass)
+                            ? "模式：免口令直接启动"
+                            : "模式：AES-256 口令加密保护（启动时需输入口令）";
                         MessageBox.Show(
-                            $"生成成功！\n\n输出文件：{outputExePath}\n\n以后只需单独携带该 exe，在任意电脑双击即可直接开启代理端口。",
+                            $"生成成功！\n\n输出文件：{outputExePath}\n{modeTip}\n\n以后只需单独携带该 exe，在任意电脑双击即可运行。",
                             "Shadowsocks 生成器",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Information);
@@ -245,6 +277,58 @@ namespace Shadowsocks
             {
                 MainController.Stop();
                 MainController = null;
+            }
+        }
+
+        private static bool ShowPassphraseDialog(string title, string prompt, bool allowEmpty, out string passphrase)
+        {
+            passphrase = null;
+            using (var form = new Form())
+            using (var label = new Label())
+            using (var textBox = new TextBox())
+            using (var okButton = new Button())
+            using (var cancelButton = new Button())
+            {
+                form.Text = title;
+                form.FormBorderStyle = FormBorderStyle.FixedDialog;
+                form.MaximizeBox = false;
+                form.MinimizeBox = false;
+                form.StartPosition = FormStartPosition.CenterScreen;
+                form.TopMost = true;
+                form.ClientSize = new System.Drawing.Size(360, 125);
+
+                label.Text = prompt;
+                label.SetBounds(12, 14, 336, 22);
+
+                textBox.UseSystemPasswordChar = true;
+                textBox.SetBounds(12, 40, 336, 24);
+
+                okButton.Text = "确定";
+                okButton.DialogResult = DialogResult.OK;
+                okButton.SetBounds(184, 82, 78, 28);
+
+                cancelButton.Text = "取消";
+                cancelButton.DialogResult = DialogResult.Cancel;
+                cancelButton.SetBounds(270, 82, 78, 28);
+
+                form.Controls.AddRange(new Control[] { label, textBox, okButton, cancelButton });
+                form.AcceptButton = okButton;
+                form.CancelButton = cancelButton;
+
+                while (true)
+                {
+                    if (form.ShowDialog() != DialogResult.OK)
+                    {
+                        return false;
+                    }
+                    if (!allowEmpty && string.IsNullOrEmpty(textBox.Text))
+                    {
+                        MessageBox.Show("口令不能为空。", title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        continue;
+                    }
+                    passphrase = textBox.Text;
+                    return true;
+                }
             }
         }
     }
