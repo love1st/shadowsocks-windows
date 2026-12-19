@@ -272,7 +272,6 @@ namespace Shadowsocks
             Application.ApplicationExit -= Application_ApplicationExit;
             SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
             Application.ThreadException -= Application_ThreadException;
-            HotKeys.Destroy();
             if (MainController != null)
             {
                 MainController.Stop();
