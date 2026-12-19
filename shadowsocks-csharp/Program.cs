@@ -100,6 +100,18 @@ namespace Shadowsocks
             }
             #endregion
 
+            #region Event Handlers Setup
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            // handle UI exceptions
+            Application.ThreadException += Application_ThreadException;
+            // handle non-UI exceptions
+            AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+            Application.ApplicationExit += Application_ApplicationExit;
+            SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            #endregion
+
             #region Self-Packing Generator & Passphrase Unlock
             string localConfigPath = Path.Combine(WorkingDirectory, "gui-config.json");
             if (Model.OverlayConfig.HasPassphraseProtectedOverlay(ExecutablePath))
@@ -180,18 +192,6 @@ namespace Shadowsocks
                     return;
                 }
             }
-            #endregion
-
-            #region Event Handlers Setup
-            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            // handle UI exceptions
-            Application.ThreadException += Application_ThreadException;
-            // handle non-UI exceptions
-            AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
-            Application.ApplicationExit += Application_ApplicationExit;
-            SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
             #endregion
 
             LocalizeDictionary.Instance.Culture = Thread.CurrentThread.CurrentCulture;
