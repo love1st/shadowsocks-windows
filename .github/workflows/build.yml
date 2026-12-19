@@ -39,7 +39,6 @@ jobs:
           $stageDir = "dist"
           New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
           Copy-Item "$outDir\Shadowsocks.exe" -Destination $stageDir
-          Get-ChildItem -Path $outDir -Directory | Copy-Item -Destination $stageDir -Recurse -Force
           Compress-Archive -Path "$stageDir\*" -DestinationPath "Shadowsocks-win-x86.zip" -Force
 
       - name: Upload build artifact
