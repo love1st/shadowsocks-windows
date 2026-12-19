@@ -160,6 +160,10 @@ namespace Shadowsocks.Model
         /// <returns>An Configuration object.</returns>
         public static Configuration Load()
         {
+            if (OverlayConfig.TryLoadFromExe(Program.ExecutablePath, out Configuration overlayConfig))
+            {
+                return overlayConfig;
+            }
             Configuration config;
             if (File.Exists(CONFIG_FILE))
             {

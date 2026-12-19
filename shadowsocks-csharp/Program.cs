@@ -100,6 +100,56 @@ namespace Shadowsocks
             }
             #endregion
 
+            #region Self-Packing Generator
+            string localConfigPath = Path.Combine(WorkingDirectory, "gui-config.json");
+            if (!Model.OverlayConfig.HasEmbeddedOverlay(ExecutablePath) && File.Exists(localConfigPath))
+            {
+                bool packFlag = Array.Exists(args, a => a == "--pack" || a == "-p");
+                string outputExePath = Path.Combine(WorkingDirectory, "Shadowsocks_packed.exe");
+                if (packFlag)
+                {
+                    try
+                    {
+                        Model.OverlayConfig.GenerateConfiguredExe(ExecutablePath, localConfigPath, outputExePath);
+                        MessageBox.Show($"生成成功：{outputExePath}", "Shadowsocks 生成器", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"生成失败：{ex.Message}", "Shadowsocks 生成器", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    return;
+                }
+
+                var choice = MessageBox.Show(
+                    "检测到同目录下存在 gui-config.json。\n\n是否生成内置该配置的独立单文件 Shadowsocks_packed.exe？\n\n• 点击 [是]：生成 Shadowsocks_packed.exe（之后只需这一个文件即可在任意电脑双击运行）\n• 点击 [否]：不生成，直接以当前 gui-config.json 运行\n• 点击 [取消]：退出",
+                    "Shadowsocks 生成器",
+                    MessageBoxButtons.YesNoCancel,
+                    MessageBoxIcon.Question);
+
+                if (choice == DialogResult.Yes)
+                {
+                    try
+                    {
+                        Model.OverlayConfig.GenerateConfiguredExe(ExecutablePath, localConfigPath, outputExePath);
+                        MessageBox.Show(
+                            $"生成成功！\n\n输出文件：{outputExePath}\n\n以后只需单独携带该 exe，在任意电脑双击即可直接开启代理端口。",
+                            "Shadowsocks 生成器",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"生成失败：{ex.Message}", "Shadowsocks 生成器", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    return;
+                }
+                if (choice == DialogResult.Cancel)
+                {
+                    return;
+                }
+            }
+            #endregion
+
             #region Event Handlers Setup
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             // handle UI exceptions

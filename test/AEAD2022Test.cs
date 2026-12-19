@@ -78,5 +78,50 @@ namespace Shadowsocks.Test
                 Assert.IsInstanceOfType(e3, typeof(AEAD2022Encryptor));
             }
         }
+
+        [TestMethod]
+        public void TestOverlayConfigPackAndLoad()
+        {
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ss_overlay_test_" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tempDir);
+            try
+            {
+                string templateExe = System.IO.Path.Combine(tempDir, "template.exe");
+                string jsonPath = System.IO.Path.Combine(tempDir, "gui-config.json");
+                string outputExe = System.IO.Path.Combine(tempDir, "packed.exe");
+
+                System.IO.File.WriteAllBytes(templateExe, new byte[] { 0x4D, 0x5A, 0x90, 0x00, 0x01, 0x02, 0x03, 0x04 });
+                System.IO.File.WriteAllText(jsonPath, @"{
+                  ""configs"": [
+                    {
+                      ""server"": ""1.2.3.4"",
+                      ""server_port"": 8388,
+                      ""password"": ""SltovJBRjzfjux/H+sIZdA=="",
+                      ""method"": ""2022-blake3-aes-128-gcm""
+                    }
+                  ],
+                  ""localPort"": 1080,
+                  ""firstRun"": true
+                }", Encoding.UTF8);
+
+                Assert.IsFalse(OverlayConfig.HasEmbeddedOverlay(templateExe));
+                OverlayConfig.GenerateConfiguredExe(templateExe, jsonPath, outputExe);
+                Assert.IsTrue(OverlayConfig.HasEmbeddedOverlay(outputExe));
+
+                Assert.IsTrue(OverlayConfig.TryLoadFromExe(outputExe, out Configuration loaded));
+                Assert.IsNotNull(loaded);
+                Assert.IsFalse(loaded.firstRun);
+                Assert.AreEqual(1080, loaded.localPort);
+                Assert.AreEqual(1, loaded.configs.Count);
+                Assert.AreEqual("1.2.3.4", loaded.configs[0].server);
+                Assert.AreEqual(8388, loaded.configs[0].server_port);
+                Assert.AreEqual("2022-blake3-aes-128-gcm", loaded.configs[0].method);
+                Assert.AreEqual("SltovJBRjzfjux/H+sIZdA==", loaded.configs[0].password);
+            }
+            finally
+            {
+                System.IO.Directory.Delete(tempDir, true);
+            }
+        }
     }
 }
