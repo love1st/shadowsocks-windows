@@ -169,7 +169,12 @@ namespace Shadowsocks.View
 
         private Color SelectColorMask()
         {
-            return colorMaskBlue;
+            Utils.WindowsThemeMode currentWindowsThemeMode = Utils.GetWindows10SystemThemeSetting();
+            if (currentWindowsThemeMode == Utils.WindowsThemeMode.Light)
+            {
+                return colorMaskDarkSilver;
+            }
+            return colorMaskLightSilver;
         }
 
         private void UpdateIconSet(Color colorMask, Size size,
