@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -216,29 +216,7 @@ namespace Shadowsocks.Model
             config.proxy.CheckConfig();
             // Replace $version with the version number.
             config.userAgentString = config.userAgent.Replace("$version", config.version);
-
-            // NLog log level
-            try
-            {
-                config.nLogConfig = NLogConfig.LoadXML();
-                switch (config.nLogConfig.GetLogLevel())
-                {
-                    case NLogConfig.LogLevel.Fatal:
-                    case NLogConfig.LogLevel.Error:
-                    case NLogConfig.LogLevel.Warn:
-                    case NLogConfig.LogLevel.Info:
-                        config.isVerboseLogging = false;
-                        break;
-                    case NLogConfig.LogLevel.Debug:
-                    case NLogConfig.LogLevel.Trace:
-                        config.isVerboseLogging = true;
-                        break;
-                }
-            }
-            catch (Exception e)
-            {
-                MessageBox.Show($"Cannot get the log level from NLog config file. Please check if the nlog config file exists with corresponding XML nodes.\n{e.Message}");
-            }
+            config.isVerboseLogging = false;
         }
 
         /// <summary>
@@ -258,9 +236,6 @@ namespace Shadowsocks.Model
                 var jsonString = JsonConvert.SerializeObject(config, Formatting.Indented);
                 configStreamWriter.Write(jsonString);
                 configStreamWriter.Flush();
-                // NLog
-                config.nLogConfig.SetLogLevel(config.isVerboseLogging ? verboseLogLevel : NLogConfig.LogLevel.Info);
-                NLogConfig.SaveXML(config.nLogConfig);
             }
             catch (Exception e)
             {

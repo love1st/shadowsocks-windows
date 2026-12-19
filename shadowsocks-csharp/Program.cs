@@ -71,8 +71,8 @@ namespace Shadowsocks
 
             #region Enviroment Setup
             Directory.SetCurrentDirectory(WorkingDirectory);
-            // todo: initialize the NLog configuartion
-            Model.NLogConfig.TouchAndApplyNLogConfig();
+            NLog.LogManager.Configuration = null;
+            NLog.LogManager.DisableLogging();
 
             // .NET Framework 4.7.2 on Win7 compatibility
             ServicePointManager.SecurityProtocol |=

@@ -44,7 +44,6 @@ namespace Shadowsocks.View
         private MenuItem checkPreReleaseToggleItem;
         private MenuItem proxyItem;
         private MenuItem hotKeyItem;
-        private MenuItem VerboseLoggingToggleItem;
         private MenuItem ShowPluginOutputToggleItem;
         private MenuItem WriteI18NFileItem;
         private MenuItem onlineConfigItem;
@@ -71,7 +70,6 @@ namespace Shadowsocks.View
 
             controller.ConfigChanged += controller_ConfigChanged;
             controller.ShareOverLANStatusChanged += controller_ShareOverLANStatusChanged;
-            controller.VerboseLoggingStatusChanged += controller_VerboseLoggingStatusChanged;
             controller.ShowPluginOutputChanged += controller_ShowPluginOutputChanged;
             controller.Errored += controller_Errored;
 
@@ -223,8 +221,6 @@ namespace Shadowsocks.View
                 new MenuItem("-"),
                 this.hotKeyItem = CreateMenuItem("Edit Hotkeys...", new EventHandler(this.hotKeyItem_Click)),
                 CreateMenuGroup("Help", new MenuItem[] {
-                    CreateMenuItem("Show Logs...", new EventHandler(this.ShowLogItem_Click)),
-                    this.VerboseLoggingToggleItem = CreateMenuItem( "Verbose Logging", new EventHandler(this.VerboseLoggingToggleItem_Click) ),
                     this.ShowPluginOutputToggleItem = CreateMenuItem("Show Plugin Output", new EventHandler(this.ShowPluginOutputToggleItem_Click)),
                     this.WriteI18NFileItem = CreateMenuItem("Write translation template",new EventHandler(WriteI18NFileItem_Click)),
                     CreateMenuGroup("Updates...", new MenuItem[] {
@@ -284,7 +280,6 @@ namespace Shadowsocks.View
             Configuration config = controller.GetCurrentConfiguration();
             UpdateServersMenu();
             ShareOverLANItem.Checked = config.shareOverLan;
-            VerboseLoggingToggleItem.Checked = config.isVerboseLogging;
             ShowPluginOutputToggleItem.Checked = config.showPluginOutput;
             AutoStartupItem.Checked = AutoStartup.Check();
             ProtocolHandlerItem.Checked = ProtocolHandler.Check();
@@ -678,25 +673,9 @@ namespace Shadowsocks.View
 
         #region Help
 
-        void controller_VerboseLoggingStatusChanged(object sender, EventArgs e)
-        {
-            VerboseLoggingToggleItem.Checked = controller.GetCurrentConfiguration().isVerboseLogging;
-        }
-
         void controller_ShowPluginOutputChanged(object sender, EventArgs e)
         {
             ShowPluginOutputToggleItem.Checked = controller.GetCurrentConfiguration().showPluginOutput;
-        }
-
-        private void VerboseLoggingToggleItem_Click(object sender, EventArgs e)
-        {
-            VerboseLoggingToggleItem.Checked = !VerboseLoggingToggleItem.Checked;
-            controller.ToggleVerboseLogging(VerboseLoggingToggleItem.Checked);
-        }
-
-        private void ShowLogItem_Click(object sender, EventArgs e)
-        {
-            ShowLogForm();
         }
 
         private void ShowPluginOutputToggleItem_Click(object sender, EventArgs e)

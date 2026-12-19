@@ -35,7 +35,6 @@ namespace Shadowsocks.Controller
         private Listener _listener;
         private Configuration _config;
         private StrategyManager _strategyManager;
-        private PrivoxyRunner privoxyRunner;
         private readonly ConcurrentDictionary<Server, Sip003Plugin> _pluginsByServer;
 
         private long _inboundCounter = 0;
@@ -125,10 +124,6 @@ namespace Shadowsocks.Controller
                 _listener.Stop();
             }
             StopPlugins();
-            if (privoxyRunner != null)
-            {
-                privoxyRunner.Stop();
-            }
             Encryption.RNG.Close();
         }
 
@@ -140,8 +135,6 @@ namespace Shadowsocks.Controller
             Configuration.Process(ref _config);
 
             NLogConfig.LoadConfiguration();
-
-            logger.Info($"WPF Localization Extension|Current culture: {LocalizeDictionary.CurrentCulture}");
 
             // set User-Agent for httpClient
             try
@@ -156,23 +149,15 @@ namespace Shadowsocks.Controller
                 httpClient.DefaultRequestHeaders.Add("User-Agent", _config.userAgentString);
             }
 
-            privoxyRunner = privoxyRunner ?? new PrivoxyRunner();
-
             _listener?.Stop();
             StopPlugins();
 
-            // don't put PrivoxyRunner.Start() before listener.Stop()
-            // or bind will fail when switching bind address from 0.0.0.0 to 127.0.0.1
-            // though UseShellExecute is set to true now
-            // http://stackoverflow.com/questions/10235093/socket-doesnt-close-after-application-exits-if-a-launched-process-is-open
-            privoxyRunner.Stop();
             try
             {
                 var strategy = GetCurrentStrategy();
                 strategy?.ReloadServers();
 
                 StartPlugin();
-                privoxyRunner.Start(_config);
 
                 TCPRelay tcpRelay = new TCPRelay(this, _config);
                 tcpRelay.OnInbound += UpdateInboundCounter;
@@ -184,7 +169,7 @@ namespace Shadowsocks.Controller
                 {
                     tcpRelay,
                     udpRelay,
-                    new PortForwarder(privoxyRunner.RunningPort)
+                    new HttpProxyForwarder(_config)
                 };
                 _listener = new Listener(services);
                 _listener.Start(_config);

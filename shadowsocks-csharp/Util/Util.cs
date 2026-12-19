@@ -1,4 +1,4 @@
-﻿using NLog;
+using NLog;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -40,18 +40,9 @@ namespace Shadowsocks.Util
         {
             if (_tempPath == null)
             {
-                bool isPortableMode = Configuration.Load().portableMode;
                 try
                 {
-                    if (isPortableMode)
-                    {
-                        _tempPath = Directory.CreateDirectory("ss_win_temp").FullName;
-                        // don't use "/", it will fail when we call explorer /select xxx/ss_win_temp\xxx.log
-                    }
-                    else
-                    {
-                        _tempPath = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), @"Shadowsocks\ss_win_temp_" + Program.ExecutablePath.GetHashCode())).FullName;
-                    }
+                    _tempPath = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), @"Shadowsocks\ss_win_temp_" + Program.ExecutablePath.GetHashCode())).FullName;
                 }
                 catch (Exception e)
                 {
