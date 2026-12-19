@@ -1,4 +1,4 @@
-﻿using ReactiveUI;
+using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
 using Shadowsocks.Controller;
 using Shadowsocks.Model;
@@ -156,16 +156,12 @@ namespace Shadowsocks.ViewModels
 
         private void RegisterAllAndUpdateStatus(bool save = false)
         {
-            HotkeySystemProxyStatus = HotkeyReg.RegHotkeyFromString(HotkeySystemProxy, "SwitchSystemProxyCallback") ? "✔" : "❌";
-            HotkeyProxyModeStatus = HotkeyReg.RegHotkeyFromString(HotkeyProxyMode, "SwitchSystemProxyModeCallback") ? "✔" : "❌";
             HotkeyAllowLanStatus = HotkeyReg.RegHotkeyFromString(HotkeyAllowLan, "SwitchAllowLanCallback") ? "✔" : "❌";
             HotkeyOpenLogsStatus = HotkeyReg.RegHotkeyFromString(HotkeyOpenLogs, "ShowLogsCallback") ? "✔" : "❌";
             HotkeySwitchPrevStatus = HotkeyReg.RegHotkeyFromString(HotkeySwitchPrev, "ServerMoveUpCallback") ? "✔" : "❌";
             HotkeySwitchNextStatus = HotkeyReg.RegHotkeyFromString(HotkeySwitchNext, "ServerMoveDownCallback") ? "✔" : "❌";
 
-            if (HotkeySystemProxyStatus == "✔" &&
-                HotkeyProxyModeStatus == "✔" &&
-                HotkeyAllowLanStatus == "✔" &&
+            if (HotkeyAllowLanStatus == "✔" &&
                 HotkeyOpenLogsStatus == "✔" &&
                 HotkeySwitchPrevStatus == "✔" &&
                 HotkeySwitchNextStatus == "✔" && save)

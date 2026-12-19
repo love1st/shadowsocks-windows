@@ -1,4 +1,4 @@
-﻿using ReactiveUI;
+using ReactiveUI;
 using Shadowsocks.ViewModels;
 using System;
 using System.Reactive.Disposables;
@@ -24,26 +24,6 @@ namespace Shadowsocks.Views
             ViewModel = new HotkeysViewModel();
             this.WhenActivated(disposables =>
             {
-                systemProxyTextBox
-                    .Events().KeyDown
-                    .Subscribe(keyEventArgs => ViewModel.RecordKeyDown(0, keyEventArgs))
-                    .DisposeWith(disposables);
-
-                systemProxyTextBox
-                    .Events().KeyUp
-                    .Subscribe(keyEventArgs => ViewModel.FinishOnKeyUp(0, keyEventArgs))
-                    .DisposeWith(disposables);
-
-                proxyModeTextBox
-                    .Events().KeyDown
-                    .Subscribe(keyEventArgs => ViewModel.RecordKeyDown(1, keyEventArgs))
-                    .DisposeWith(disposables);
-
-                proxyModeTextBox
-                    .Events().KeyUp
-                    .Subscribe(keyEventArgs => ViewModel.FinishOnKeyUp(1, keyEventArgs))
-                    .DisposeWith(disposables);
-
                 allowLanTextBox
                     .Events().KeyDown
                     .Subscribe(keyEventArgs => ViewModel.RecordKeyDown(2, keyEventArgs))
@@ -85,16 +65,6 @@ namespace Shadowsocks.Views
                     .DisposeWith(disposables);
 
                 this.OneWayBind(ViewModel,
-                    viewModel => viewModel.HotkeySystemProxy,
-                    view => view.systemProxyTextBox.Text)
-                    .DisposeWith(disposables);
-
-                this.OneWayBind(ViewModel,
-                    viewModel => viewModel.HotkeyProxyMode,
-                    view => view.proxyModeTextBox.Text)
-                    .DisposeWith(disposables);
-
-                this.OneWayBind(ViewModel,
                     viewModel => viewModel.HotkeyAllowLan,
                     view => view.allowLanTextBox.Text)
                     .DisposeWith(disposables);
@@ -117,16 +87,6 @@ namespace Shadowsocks.Views
                 this.Bind(ViewModel,
                     viewModel => viewModel.RegisterAtStartup,
                     view => view.registerAtStartupCheckBox.IsChecked)
-                    .DisposeWith(disposables);
-
-                this.OneWayBind(ViewModel,
-                    viewModel => viewModel.HotkeySystemProxyStatus,
-                    view => view.systemProxyStatusTextBlock.Text)
-                    .DisposeWith(disposables);
-
-                this.OneWayBind(ViewModel,
-                    viewModel => viewModel.HotkeyProxyModeStatus,
-                    view => view.proxyModeStatusTextBlock.Text)
                     .DisposeWith(disposables);
 
                 this.OneWayBind(ViewModel,
